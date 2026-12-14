@@ -20,5 +20,3 @@ function getDb() {
     return $pdo;
 }
 
-getDb();
-echo "Database ready\n";
