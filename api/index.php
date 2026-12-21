@@ -29,7 +29,25 @@ if ($method === "GET" && $path === "/api/stores") {
     $stmt = $db->prepare("INSERT INTO items (store_id, name, quantity) VALUES (?, ?, ?)");
     $stmt->execute([$m[1], $body["name"], $body["quantity"] ?? 1]);
     echo json_encode(["ok" => true]);
-    
+
+} elseif ($method === "DELETE" && preg_match("#^/api/stores/(\d+)$#", $path, $m)) {
+    // Delete the store's items first, then the store
+    $db->prepare("DELETE FROM items WHERE store_id = ?")->execute([$m[1]]);
+    $db->prepare("DELETE FROM stores WHERE id = ?")->execute([$m[1]]);
+    echo json_encode(["ok" => true]);
+
+} elseif ($method === "DELETE" && preg_match("#^/api/items/(\d+)$#", $path, $m)) {
+    $db->prepare("DELETE FROM items WHERE id = ?")->execute([$m[1]]);
+    echo json_encode(["ok" => true]);
+
+} elseif ($method === "PUT" && preg_match("#^/api/items/(\d+)$#", $path, $m)) {
+    // COALESCE keeps the old value if a new one isn't sent
+    $stmt = $db->prepare("UPDATE items SET checked = COALESCE(?, checked),
+        name = COALESCE(?, name), quantity = COALESCE(?, quantity) WHERE id = ?");
+    $checked = isset($body["checked"]) ? (int)$body["checked"] : null;
+    $stmt->execute([$checked, $body["name"] ?? null, $body["quantity"] ?? null, $m[1]]);
+    echo json_encode(["ok" => true]);
+
 } else {
     http_response_code(404);
     echo json_encode(["error" => "Not found"]);
